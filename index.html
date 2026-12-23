@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rostros con dados</title>
+  <meta name="description" content="Convierte una foto en un mosaico de dados y ármalo tramo por tramo.">
+  <link rel="stylesheet" href="estilos.css">
+</head>
+<body data-vista="disenar">
+
+  <header class="barra">
+    <h1>Rostros con dados</h1>
+    <nav aria-label="Etapas">
+      <button type="button" data-ir="disenar" aria-current="page">Diseñar</button>
+      <button type="button" data-ir="armar">Armar</button>
+    </nav>
+  </header>
+
+  <!-- ============ DISEÑAR ============ -->
+  <main class="disenar" id="vista-disenar">
+    <section class="mesa" id="mesa" aria-label="Vista previa del mosaico">
+      <div class="lamina" id="lamina">
+        <canvas class="regla regla-x" id="reglaX" aria-hidden="true"></canvas>
+        <canvas class="regla regla-y" id="reglaY" aria-hidden="true"></canvas>
+        <canvas id="mosaico" tabindex="0" role="img"
+          aria-label="Mosaico de dados. Arrastra o usa las flechas para encuadrar la foto."></canvas>
+      </div>
+      <div class="mesa-pie">
+        <p id="ayudaMesa">Rostro de ejemplo. Sube tu foto para reemplazarlo.</p>
+        <button type="button" class="b-mesa" id="lejos" aria-pressed="false">Ver de lejos</button>
+      </div>
+    </section>
+
+    <aside class="panel" aria-label="Ajustes">
+      <div class="grupo">
+        <input type="file" id="archivo" accept="image/*" class="oculto">
+        <label for="archivo" class="b-principal" id="subir">Subir una foto</label>
+        <p class="nota" id="notaFoto">También puedes arrastrarla aquí o pegarla. Funciona mejor un rostro de cerca, con luz de un solo lado.</p>
+        <p class="error" id="error" role="alert" hidden></p>
+      </div>
+
+      <dl class="resumen">
+        <div class="total"><dt>Dados</dt><dd id="rTotal">0</dd></div>
+        <div><dt>Medida</dt><dd id="rMedida">0</dd></div>
+        <div><dt>Costo</dt><dd id="rCosto">0</dd></div>
+      </dl>
+      <p class="aviso" id="aviso" role="status"></p>
+
+      <fieldset class="grupo">
+        <legend>Tamaño</legend>
+        <label class="campo"><span>Dados por fila <output id="oCols"></output></span>
+          <input type="range" id="cols" min="20" max="140" step="2"></label>
+        <label class="campo"><span>Formato</span>
+          <select id="formato">
+            <option value="1.6">Alto, 5:8</option>
+            <option value="1.3333">Retrato, 3:4</option>
+            <option value="1.25">Retrato, 4:5</option>
+            <option value="1">Cuadrado</option>
+          </select></label>
+        <div class="par">
+          <label class="campo"><span>Dado (mm)</span>
+            <input type="number" id="mm" min="4" max="30" step="1" inputmode="numeric"></label>
+          <label class="campo"><span>Precio por dado (S/)</span>
+            <input type="number" id="precio" min="0" max="50" step="0.01" inputmode="decimal"></label>
+        </div>
+      </fieldset>
+
+      <fieldset class="grupo">
+        <legend>Dados</legend>
+        <div class="opciones">
+          <label><input type="radio" name="tipo" value="negro"><span>Negros</span></label>
+          <label><input type="radio" name="tipo" value="blanco"><span>Blancos</span></label>
+          <label><input type="radio" name="tipo" value="mixto"><span>Mezcla</span></label>
+        </div>
+        <label class="check"><input type="checkbox" id="girar"><span>Girar el 2, el 3 y el 6 para seguir los contornos</span></label>
+        <label class="check"><input type="checkbox" id="tramar"><span>Suavizar los tonos medios</span></label>
+      </fieldset>
+
+      <fieldset class="grupo">
+        <legend>Foto</legend>
+        <label class="campo"><span>Acercar <output id="oZoom"></output></span>
+          <input type="range" id="zoom" min="1" max="5" step="0.05"></label>
+        <label class="campo"><span>Luz <output id="oLuz"></output></span>
+          <input type="range" id="luz" min="-50" max="50" step="1"></label>
+        <label class="campo"><span>Contraste <output id="oContraste"></output></span>
+          <input type="range" id="contraste" min="-50" max="100" step="1"></label>
+        <label class="campo"><span>Rasgos marcados <output id="oDetalle"></output></span>
+          <input type="range" id="detalle" min="0" max="100" step="1"></label>
+        <label class="campo"><span>Apagar el fondo <output id="oFondo"></output></span>
+          <input type="range" id="fondo" min="0" max="100" step="1"></label>
+        <button type="button" class="b-texto" id="restablecer">Restablecer ajustes</button>
+      </fieldset>
+
+      <div class="grupo acciones">
+        <button type="button" class="b-principal" id="empezar">Empezar a armar</button>
+        <button type="button" class="b-sec" id="png">Descargar imagen</button>
+      </div>
+    </aside>
+  </main>
+
+  <!-- ============ ARMAR ============ -->
+  <main class="armar" id="vista-armar" hidden>
+    <section class="vacio" id="sinPlan">
+      <h2>Todavía no hay un plano</h2>
+      <p>Diseña tu mosaico y pulsa «Empezar a armar», o abre un proyecto que guardaste antes.</p>
+      <div class="fila-botones">
+        <button type="button" class="b-principal" data-ir="disenar">Ir a diseñar</button>
+        <button type="button" class="b-sec abrirProyecto">Abrir proyecto</button>
+      </div>
+    </section>
+
+    <div class="guia" id="guia" hidden>
+      <section class="paso" aria-label="Tramo actual">
+        <div class="paso-cab">
+          <h2 id="pFila"></h2>
+          <p id="pTramo"></p>
+        </div>
+        <div class="tira" id="tira"></div>
+        <p class="grupos" id="grupos" aria-live="polite"></p>
+        <div class="mandos">
+          <button type="button" class="b-sec" id="atras">Atrás</button>
+          <button type="button" class="b-principal" id="listo">Listo, siguiente</button>
+        </div>
+        <p class="nota teclas">Teclado: espacio o → avanza, ← retrocede, V dicta.</p>
+        <div class="sigue" id="sigue"><p>Después</p><canvas id="tiraSig" aria-hidden="true"></canvas></div>
+      </section>
+
+      <section class="avance" aria-label="Avance">
+        <div class="mesa mesa-guia"><canvas id="mapa" role="img" aria-label="Mosaico con el tramo actual marcado. Toca un punto para ir ahí."></canvas></div>
+        <div class="progreso">
+          <progress id="barra" max="1" value="0"></progress>
+          <p id="pAvance"></p>
+          <p id="pRitmo" class="nota"></p>
+        </div>
+        <div class="herramientas">
+          <label class="check"><input type="checkbox" id="voz"><span>Dictar cada tramo en voz alta</span></label>
+          <label class="campo campo-linea"><span>Dados por tramo</span>
+            <select id="tam"><option>5</option><option>10</option><option>20</option></select></label>
+          <div class="fila-botones">
+            <button type="button" class="b-sec" id="imprimir">Imprimir plano</button>
+            <button type="button" class="b-sec" id="guardar">Guardar proyecto</button>
+            <button type="button" class="b-sec abrirProyecto">Abrir proyecto</button>
+          </div>
+          <p class="nota">El avance se guarda solo en este navegador. Guarda el proyecto si vas a cambiar de equipo.</p>
+        </div>
+      </section>
+    </div>
+    <input type="file" id="archivoProyecto" accept=".json,application/json" class="oculto" tabindex="-1" aria-label="Archivo de proyecto">
+  </main>
+
+  <div id="hojas" aria-hidden="true"></div>
+
+  <script src="demo.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
